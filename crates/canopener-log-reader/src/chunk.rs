@@ -1,7 +1,7 @@
 //! Chunk header + payload iteration.
 
-use canlogger_codec::v1::Record;
-use canlogger_codec::{CHUNK_MAGIC, MAX_CHUNK_PAYLOAD};
+use canopener_log_codec::v1::Record;
+use canopener_log_codec::{CHUNK_MAGIC, MAX_CHUNK_PAYLOAD};
 use quick_protobuf::{BytesReader, MessageRead};
 use std::io::Read;
 

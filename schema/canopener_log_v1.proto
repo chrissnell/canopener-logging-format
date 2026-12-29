@@ -1,9 +1,9 @@
-// CanLogger log format, schema version 1.
+// CANopener log format, schema version 1.
 // Normative. Field numbers are assigned only in this repository.
 // Specification: docs/log-format-v1.md. Rules for changes: section 9.
 
 syntax = "proto3";
-package canlogger.v1;
+package canopener.log.v1;
 
 // Top-level wrapper. Exactly one `payload` is set per record.
 message Record {

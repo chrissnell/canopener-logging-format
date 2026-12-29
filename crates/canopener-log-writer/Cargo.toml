@@ -1,11 +1,11 @@
 [package]
-name = "canlogger-writer"
-version = "0.1.0"
+name = "canopener-log-writer"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/chrissnell/canopener-logging-format"
 
 [dependencies]
-canlogger-codec = { path = "../canlogger-codec" }
+canopener-log-codec = { path = "../canopener-log-codec" }
 quick-protobuf = { version = "0.8", default-features = false, features = ["std"] }
 crc32fast = { version = "1", default-features = false }

@@ -1,5 +1,5 @@
-// Allow the generated code to resolve `canlogger::v1::*` via the crate alias.
-extern crate self as canlogger;
+// Allow the generated code to resolve `canopener::log::v1::*` via the crate alias.
+extern crate self as canopener;
 
 #[allow(
     non_snake_case,
@@ -10,12 +10,11 @@ extern crate self as canlogger;
     clippy::all
 )]
 pub mod v1 {
-    include!(concat!(env!("OUT_DIR"), "/canlogger_v1.rs"));
+    include!(concat!(env!("OUT_DIR"), "/canopener_log_v1.rs"));
 }
 
-// Re-export through the full canlogger::v1 path for callers who write
-// `use canlogger_codec::canlogger::v1::*`.
-pub mod canlogger_ns {
+// Mirrors the protobuf package path, `canopener.log.v1`.
+pub mod log {
     pub use crate::v1;
 }
 

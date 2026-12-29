@@ -3,9 +3,9 @@
 
 use std::io::Cursor;
 
-use canlogger_reader::{Item, Reader};
+use canopener_log_reader::{Item, Reader};
 
-use canlogger_codec::v1::{
+use canopener_log_codec::v1::{
     mod_Record::OneOfpayload, CanFrame, CanStatsSnapshot, DiagnosticEvent,
     DiagnosticType, GpsNavigation, RawUbxMessage, Record, SessionEnd, SessionStart,
     SyncPair, TimePulse,
@@ -34,7 +34,7 @@ fn build_chunk(records: &[Record], sequence: u32, flags: u8) -> Vec<u8> {
     let payload_crc = crc32(&payload);
 
     let mut hdr = [0u8; 24];
-    hdr[0..4].copy_from_slice(&le32(canlogger_codec::CHUNK_MAGIC));
+    hdr[0..4].copy_from_slice(&le32(canopener_log_codec::CHUNK_MAGIC));
     hdr[4..8].copy_from_slice(&le32(sequence));
     hdr[8..12].copy_from_slice(&le32(payload_len));
     hdr[12..16].copy_from_slice(&le32(records.len() as u32));
@@ -62,7 +62,7 @@ fn build_file_header(session: &SessionStart) -> Vec<u8> {
     let sess_len = sess_bytes.len() as u32;
 
     let mut prelude = [0u8; 16];
-    prelude[0..4].copy_from_slice(&le32(canlogger_codec::FILE_MAGIC));
+    prelude[0..4].copy_from_slice(&le32(canopener_log_codec::FILE_MAGIC));
     prelude[4..6].copy_from_slice(&le16(1));
     prelude[6..8].copy_from_slice(&le16(0));
     prelude[8..12].copy_from_slice(&le32(sess_len));

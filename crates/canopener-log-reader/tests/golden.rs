@@ -3,10 +3,10 @@
 
 use std::io::Cursor;
 
-use canlogger_reader::{Item, Reader};
+use canopener_log_reader::{Item, Reader};
 
 // Re-import the generated types through the codec path.
-use canlogger_codec::v1::{
+use canopener_log_codec::v1::{
     mod_Record::OneOfpayload, Record, SessionStart, TimePulse,
 };
 use quick_protobuf::{MessageWrite, Writer, serialize_into_vec};
@@ -49,7 +49,7 @@ fn build_golden_file() -> Vec<u8> {
     let sess_len = sess_bytes.len() as u32;
 
     let mut prelude = [0u8; 16];
-    prelude[0..4].copy_from_slice(&le32(canlogger_codec::FILE_MAGIC));
+    prelude[0..4].copy_from_slice(&le32(canopener_log_codec::FILE_MAGIC));
     prelude[4..6].copy_from_slice(&le16(1)); // container_version
     prelude[6..8].copy_from_slice(&le16(0)); // header_flags
     prelude[8..12].copy_from_slice(&le32(sess_len));
@@ -77,7 +77,7 @@ fn build_golden_file() -> Vec<u8> {
 
     // --- chunk header (24 bytes) ---
     let mut chunk_hdr = [0u8; 24];
-    chunk_hdr[0..4].copy_from_slice(&le32(canlogger_codec::CHUNK_MAGIC));
+    chunk_hdr[0..4].copy_from_slice(&le32(canopener_log_codec::CHUNK_MAGIC));
     chunk_hdr[4..8].copy_from_slice(&le32(0));           // sequence = 0
     chunk_hdr[8..12].copy_from_slice(&le32(payload_len));
     chunk_hdr[12..16].copy_from_slice(&le32(2));          // record_count = 2

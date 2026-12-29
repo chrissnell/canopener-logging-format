@@ -2,9 +2,9 @@
 
 use std::io::Cursor;
 
-use canlogger_reader::{Error, Item, OnCorruption, Reader};
+use canopener_log_reader::{Error, Item, OnCorruption, Reader};
 
-use canlogger_codec::v1::{mod_Record::OneOfpayload, Record, SessionDescription, SessionStart, TimePulse};
+use canopener_log_codec::v1::{mod_Record::OneOfpayload, Record, SessionDescription, SessionStart, TimePulse};
 use quick_protobuf::{MessageWrite, Writer, serialize_into_vec};
 
 // ---------------------------------------------------------------------------
@@ -35,7 +35,7 @@ fn build_valid_file_header(session: &SessionStart) -> Vec<u8> {
     let sess_len = sess_bytes.len() as u32;
 
     let mut prelude = [0u8; 16];
-    prelude[0..4].copy_from_slice(&le32(canlogger_codec::FILE_MAGIC));
+    prelude[0..4].copy_from_slice(&le32(canopener_log_codec::FILE_MAGIC));
     prelude[4..6].copy_from_slice(&le16(1));
     prelude[6..8].copy_from_slice(&le16(0));
     prelude[8..12].copy_from_slice(&le32(sess_len));
@@ -67,7 +67,7 @@ fn build_chunk(records: &[Record], sequence: u32, flags: u8) -> Vec<u8> {
     let payload_crc = crc32(&payload);
 
     let mut hdr = [0u8; 24];
-    hdr[0..4].copy_from_slice(&le32(canlogger_codec::CHUNK_MAGIC));
+    hdr[0..4].copy_from_slice(&le32(canopener_log_codec::CHUNK_MAGIC));
     hdr[4..8].copy_from_slice(&le32(sequence));
     hdr[8..12].copy_from_slice(&le32(payload_len));
     hdr[12..16].copy_from_slice(&le32(records.len() as u32));
@@ -207,7 +207,7 @@ fn oversize_payload_len() {
     // Craft a chunk header with an oversize payload_len (2 MiB)
     let oversize: u32 = 2 * 1024 * 1024;
     let mut hdr = [0u8; 24];
-    hdr[0..4].copy_from_slice(&le32(canlogger_codec::CHUNK_MAGIC));
+    hdr[0..4].copy_from_slice(&le32(canopener_log_codec::CHUNK_MAGIC));
     hdr[4..8].copy_from_slice(&le32(0));           // sequence
     hdr[8..12].copy_from_slice(&le32(oversize));    // payload_len = 2 MiB
     hdr[12..16].copy_from_slice(&le32(0));          // record_count
@@ -303,12 +303,12 @@ fn single_and_double_prefixed_records_decode_alike() {
                 text: "x".repeat(text_len),
             }),
         };
-        let body = canlogger_writer::encode_bare(&rec).unwrap();
+        let body = canopener_log_writer::encode_bare(&rec).unwrap();
         let once = serialize_into_vec(&rec).unwrap();
         for record in [&body, &once] {
-            let mut chunk = canlogger_writer::Chunk::default();
+            let mut chunk = canopener_log_writer::Chunk::default();
             assert!(chunk.try_append(record));
-            let mut w = canlogger_writer::FileWriter::new(Vec::new(), &minimal_session()).unwrap();
+            let mut w = canopener_log_writer::FileWriter::new(Vec::new(), &minimal_session()).unwrap();
             w.write_chunk(&chunk, 0).unwrap();
             let mut reader = Reader::new(Cursor::new(w.into_inner()));
             reader.next().unwrap().unwrap();
@@ -327,7 +327,7 @@ fn legacy_prefixed_session_header_decodes() {
         let session = SessionStart { firmware_version: "v".repeat(name_len), ..minimal_session() };
         let blob = serialize_into_vec(&session).unwrap();
         let mut file = Vec::new();
-        file.extend_from_slice(&le32(canlogger_codec::FILE_MAGIC));
+        file.extend_from_slice(&le32(canopener_log_codec::FILE_MAGIC));
         file.extend_from_slice(&le16(1));
         file.extend_from_slice(&le16(0));
         file.extend_from_slice(&le32(blob.len() as u32));

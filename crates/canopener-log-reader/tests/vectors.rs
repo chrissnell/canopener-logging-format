@@ -1,13 +1,13 @@
 //! Checks the published test files in `testdata/v1`.
-//! Regenerate them with: UPDATE_VECTORS=1 cargo test -p canlogger-reader --test vectors
+//! Regenerate them with: UPDATE_VECTORS=1 cargo test -p canopener-log-reader --test vectors
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use canlogger_codec::v1::mod_Record::OneOfpayload as P;
-use canlogger_codec::v1::*;
-use canlogger_reader::{Item, OnCorruption, Reader};
-use canlogger_writer::{Chunk, FileWriter, FLAG_CONTAINS_SESSION_END, FLAG_LAST_CHUNK};
+use canopener_log_codec::v1::mod_Record::OneOfpayload as P;
+use canopener_log_codec::v1::*;
+use canopener_log_reader::{Item, OnCorruption, Reader};
+use canopener_log_writer::{Chunk, FileWriter, FLAG_CONTAINS_SESSION_END, FLAG_LAST_CHUNK};
 use serde_json::{json, Value};
 
 fn dir() -> PathBuf {
@@ -280,7 +280,7 @@ fn vehicle_records_keep_every_value() {
 #[test]
 fn imu_samples_are_packed() {
     let n = 100;
-    let body = canlogger_writer::encode_bare(&ImuSamples {
+    let body = canopener_log_writer::encode_bare(&ImuSamples {
         accel: vec![1; 3 * n],
         ..Default::default()
     })

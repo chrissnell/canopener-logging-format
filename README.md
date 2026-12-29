@@ -9,19 +9,19 @@ power cut, everything up to the last complete chunk remains readable.
 | Path | Contents |
 |---|---|
 | [`docs/log-format-v1.md`](docs/log-format-v1.md) | Specification |
-| [`schema/canlogger_v1.proto`](schema/canlogger_v1.proto) | Record definitions |
-| `crates/canlogger-codec` | Rust types generated from the schema |
-| `crates/canlogger-reader` | Rust reader, with recovery from damaged files |
-| `crates/canlogger-writer` | Rust writer for any `std::io::Write` |
+| [`schema/canopener_log_v1.proto`](schema/canopener_log_v1.proto) | Record definitions |
+| `crates/canopener-log-codec` | Rust types generated from the schema |
+| `crates/canopener-log-reader` | Rust reader, with recovery from damaged files |
+| `crates/canopener-log-writer` | Rust writer for any `std::io::Write` |
 | `testdata/v1` | Synthetic files and expected results for testing a reader |
 
-The recording's protobuf package is `canlogger.v1` and files start with `CLG1`.
+The recording's protobuf package is `canopener.log.v1` and files start with `CLG1`.
 
 ## Try it
 
 ```sh
 cargo test
-cargo run -p canlogger-reader --example dump -- testdata/v1/all-records.clg
+cargo run -p canopener-log-reader --example dump -- testdata/v1/all-records.clg
 ```
 
 ## Writing your own reader

@@ -1,13 +1,13 @@
 //! Dump a .clg recording: print the header, iterate chunks, and tally records
 //! by variant. Used to validate on-device recordings end-to-end.
 //!
-//! Usage: cargo run -p canlogger-reader --example dump -- path/to/session.clg
+//! Usage: cargo run -p canopener-log-reader --example dump -- path/to/session.clg
 
 use std::collections::BTreeMap;
 use std::fs::File;
 
-use canlogger_codec::v1::mod_Record::OneOfpayload;
-use canlogger_reader::{Error, Item, OnCorruption, Reader};
+use canopener_log_codec::v1::mod_Record::OneOfpayload;
+use canopener_log_reader::{Error, Item, OnCorruption, Reader};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = std::env::args()

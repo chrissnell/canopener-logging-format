@@ -1,7 +1,7 @@
 //! FileHeader (16-byte fixed prelude + SessionStart blob + trailing CRC).
 
-use canlogger_codec::v1::SessionStart;
-use canlogger_codec::{CONTAINER_VERSION, FILE_MAGIC, MAX_SESSION_METADATA};
+use canopener_log_codec::v1::SessionStart;
+use canopener_log_codec::{CONTAINER_VERSION, FILE_MAGIC, MAX_SESSION_METADATA};
 use quick_protobuf::{BytesReader, MessageRead};
 use std::io::Read;
 

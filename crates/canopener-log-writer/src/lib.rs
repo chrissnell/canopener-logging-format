@@ -4,8 +4,8 @@
 
 use std::io::{self, Write};
 
-use canlogger_codec::v1::{Record, SessionStart};
-use canlogger_codec::{
+use canopener_log_codec::v1::{Record, SessionStart};
+use canopener_log_codec::{
     CHUNK_MAGIC, CONTAINER_VERSION, FILE_MAGIC, MAX_CHUNK_PAYLOAD, MAX_SESSION_METADATA,
     TARGET_CHUNK_PAYLOAD,
 };

@@ -1,6 +1,6 @@
-# CanLogger Binary Log Format — v1 (reader specification)
+# CANopener Log Format — v1 (reader specification)
 
-This is the normative specification of the CanLogger (`.clg`) recording
+This is the normative specification of the CANopener log (`.clg`) recording
 format for CAN, GPS and related vehicle data. It is intended as the sole
 reference needed to implement a reader or writer in any language.
 
@@ -12,7 +12,7 @@ Status: **stable**. Compatible additions follow section 9.
 
 Container version: **1**
 Schema version: **1**
-Protobuf package: **`canlogger.v1`**
+Protobuf package: **`canopener.log.v1`**
 
 ---
 
@@ -102,7 +102,7 @@ Reader procedure:
    runaway allocation.
 6. Read `session_metadata_len` bytes.
 7. Read 4 bytes `session_crc32`; validate CRC over step-6 bytes.
-8. Decode the step-6 bytes as a `canlogger.v1.SessionStart`.
+8. Decode the step-6 bytes as a `canopener.log.v1.SessionStart`.
 
 **The `SessionStart` here is a bare message, not wrapped in `Record`.**
 This is the one and only place the format uses bare messages; everything
@@ -173,7 +173,7 @@ Records are packed back-to-back with no padding. Each record is encoded as:
 ```
 
 Where `record_length` is a standard protobuf LEB128 varint giving the
-length of the subsequent `canlogger.v1.Record` message in bytes. This is
+length of the subsequent `canopener.log.v1.Record` message in bytes. This is
 exactly the framing produced by `quick_protobuf`'s
 `write_length_delimited_into`, by `prost`'s `encode_length_delimited`, and
 by `protoc --encode | ...` with the `--size_prefix` option (though protoc
@@ -188,7 +188,7 @@ while offset < payload_len:
     offset += bytes_read
     record_bytes = payload[offset .. offset + record_length]
     offset += record_length
-    record = parse_proto(canlogger.v1.Record, record_bytes)
+    record = parse_proto(canopener.log.v1.Record, record_bytes)
     yield record
 assert offset == payload_len
 ```
@@ -216,9 +216,9 @@ number of bytes after it and those bytes start `08 01`, skip the varint.
 
 ---
 
-## 6. Protobuf schema (canlogger.v1)
+## 6. Protobuf schema (canopener.log.v1)
 
-The schema is [`schema/canlogger_v1.proto`](../schema/canlogger_v1.proto).
+The schema is [`schema/canopener_log_v1.proto`](../schema/canopener_log_v1.proto).
 It is the only authoritative copy and is not repeated here.
 
 ---
@@ -554,7 +554,7 @@ Container and schema version stay 1.
 A breaking change (field-number reuse, incompatible semantic change)
 requires:
 
-1. A new package (`canlogger.v2`).
+1. A new package (`canopener.log.v2`).
 2. A new file magic ("CLG2") and `container_version = 2`.
 3. A reader updated to handle both.
 

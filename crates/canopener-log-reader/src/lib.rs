@@ -1,11 +1,11 @@
-//! Streaming reader for CanLogger v1 binary logs.
+//! Streaming reader for CANopener log v1 files.
 
 mod chunk;
 mod header;
 mod varint;
 
-pub use canlogger_codec::v1::*;
-pub use canlogger_codec::{
+pub use canopener_log_codec::v1::*;
+pub use canopener_log_codec::{
     CHUNK_MAGIC, CONTAINER_VERSION, FILE_MAGIC, MAX_CHUNK_PAYLOAD, MAX_SESSION_METADATA,
     TARGET_CHUNK_PAYLOAD,
 };
