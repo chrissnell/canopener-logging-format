@@ -18,9 +18,13 @@ message Record {
         DiagnosticEvent      diagnostic          = 8;
         SessionEnd           session_end         = 9;
         SessionDescription   session_description = 10;
+        ImuInfo              imu_info            = 11;
+        ImuSamples           imu_samples         = 12;
+        VehicleEvent         vehicle_event       = 13;
+        DecodingDefinition   decoding_definition = 14;
     }
     // Future standard record types:
-    reserved 11 to 31;
+    reserved 15 to 31;
     // Private use, never assigned by this standard (spec section 9.4):
     reserved 1000 to 1999;
 }
@@ -216,4 +220,72 @@ enum DiagnosticType {
                                           //           lowercase hex chars,
                                           //           no separators, no NUL;
                                           // value   = unused.
+}
+
+// Describes a motion sensor. Spec section 7.9.
+message ImuInfo {
+    fixed64 mono_us = 1;
+    uint32  sensor  = 2;   // matches ImuSamples.sensor
+    string  model   = 3;   // e.g. "LSM6DSV32X"
+
+    // Unit quaternion rotating sensor axes to vehicle axes
+    // (X forward, Y left, Z up). All four 0 = mounting unknown.
+    float   mount_w = 4;
+    float   mount_x = 5;
+    float   mount_y = 6;
+    float   mount_z = 7;
+}
+
+// Consecutive, evenly spaced samples in sensor axes. Spec section 7.9.
+message ImuSamples {
+    fixed64 mono_us          = 1;   // time of the first sample
+    uint32  sensor           = 2;
+    uint32  sample_period_ns = 3;
+    float   accel_g_per_lsb  = 4;
+    float   gyro_dps_per_lsb = 5;
+    repeated sint32 accel    = 6 [packed=true];  // raw x,y,z,x,y,z,...
+    repeated sint32 gyro     = 7 [packed=true];  // raw x,y,z,...; empty = not sampled
+    uint32  dropped_before   = 8;   // samples lost since the previous batch
+}
+
+// Something that happened to the vehicle, as judged by the recorder.
+// Spec section 7.10.
+message VehicleEvent {
+    fixed64 mono_us       = 1;
+    uint32  event_id      = 2;   // unique in a session; shared by all phases of one event
+    VehicleEventType type = 3;
+    EventPhase phase      = 4;
+    string  unit          = 5;   // unit of value and limit; empty = both unused
+    float   value         = 6;   // measured value
+    float   limit         = 7;   // limit it was compared with
+    string  signal        = 8;   // what was measured, e.g. "battery_soc"
+    string  message       = 9;   // optional detail
+}
+
+enum VehicleEventType {
+    VEHICLE_EVENT_UNKNOWN        = 0;
+    VEHICLE_EVENT_CRASH          = 1;
+    VEHICLE_EVENT_OVERSPEED      = 2;
+    VEHICLE_EVENT_THRESHOLD      = 3;
+    VEHICLE_EVENT_EXTERNAL_POWER = 4;   // STARTED = lost, ENDED = restored
+}
+
+enum EventPhase {
+    EVENT_PHASE_UNKNOWN   = 0;
+    EVENT_PHASE_STARTED   = 1;
+    EVENT_PHASE_ENDED     = 2;
+    EVENT_PHASE_CONFIRMED = 3;
+    EVENT_PHASE_CANCELLED = 4;
+}
+
+// How to decode the CAN frames in this file. Spec section 7.11.
+message DecodingDefinition {
+    string  format     = 1;   // e.g. "dbc"
+    string  name       = 2;
+    string  version    = 3;
+    uint32  channel    = 4;   // CanFrame.channel it applies to
+    bytes   sha256     = 5;   // of the complete definition
+    uint32  part_index = 6;   // from 0
+    uint32  part_count = 7;
+    bytes   data       = 8;   // this part
 }

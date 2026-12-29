@@ -32,5 +32,11 @@
     "corrupt_chunks": 0,
     "incomplete_tail": false,
     "records": { "can": 2, "unknown": 1 }
+  },
+  "vehicle-records": {
+    "chunk_sequences": [0],
+    "corrupt_chunks": 0,
+    "incomplete_tail": false,
+    "records": { "decoding_definition": 2, "imu_info": 1, "imu_samples": 1, "vehicle_event": 2 }
   }
 }

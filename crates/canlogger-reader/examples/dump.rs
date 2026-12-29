@@ -68,6 +68,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             );
                             "SessionDescription"
                         }
+                        OneOfpayload::imu_info(_) => "ImuInfo",
+                        OneOfpayload::imu_samples(_) => "ImuSamples",
+                        OneOfpayload::vehicle_event(_) => "VehicleEvent",
+                        OneOfpayload::decoding_definition(_) => "DecodingDefinition",
                         OneOfpayload::None => "Unknown",
                     };
                     *counts.entry(name).or_insert(0) += 1;

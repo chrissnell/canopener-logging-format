@@ -429,6 +429,56 @@ writes to the firmware's SessionDescription characteristic. Semantics:
   re-submits the same string produces two separate records; readers
   should not collapse them.
 
+### 7.9 Motion sensors
+
+`ImuInfo` names a sensor and gives its mounting. Writers should emit it near the
+start of every file, and again if the mounting changes.
+
+`ImuSamples` holds a batch of evenly spaced samples:
+
+- Sample `i` was taken at `mono_us + i * sample_period_ns / 1000`.
+- Acceleration in g is `accel[k] * accel_g_per_lsb`. Rotation in degrees per
+  second is `gyro[k] * gyro_dps_per_lsb`. Scales are in every batch so each one can
+  be read alone.
+- Values are in the sensor's own axes and **include gravity**. A sensor lying flat
+  and still reads about +1 g upward.
+- `accel` and `gyro` each hold a multiple of three values. If both are present they
+  have the same length and the same sample times.
+- To get vehicle axes, rotate by the latest `ImuInfo` for that `sensor`. Vehicle axes
+  are X forward, Y left, Z up. If all four quaternion fields are 0 the mounting is
+  unknown and readers must not assume one.
+- Batches need not be continuous: a recorder may save motion only around events.
+  `dropped_before` counts samples lost by accident, not samples left out on purpose.
+
+### 7.10 Vehicle events
+
+`VehicleEvent` records a conclusion reached by the recorder. The raw data it was
+based on may also be in the file.
+
+- All records about one event share an `event_id`.
+- Lasting conditions use `STARTED` and later `ENDED`.
+- A crash is `STARTED` at the suspected impact, then `CONFIRMED` or `CANCELLED`.
+  Readers must treat one with neither as unconfirmed.
+- `value` and `limit` have meaning only when `unit` is not empty, so that a real 0
+  can be told apart from "not given".
+- Recorder faults belong in `DiagnosticEvent`, not here.
+
+### 7.11 Decoding definitions
+
+`DecodingDefinition` stores the information needed to decode the file's CAN frames,
+so a recording can be understood on its own.
+
+- `format` identifies the content. `"dbc"` is a DBC text file. Other values are
+  chosen by their makers; readers must ignore formats they do not know.
+- A definition may be split into parts. Join `data` from `part_index` 0 to
+  `part_count - 1`, then check `sha256` before use. Every part repeats the other
+  fields.
+- Writers must keep each record small enough for one chunk (§5). Parts of 4096 bytes
+  or less are recommended.
+- Writers should store the definition in every file, so each rotated file stands alone.
+- Definitions are advice. Raw `CanFrame` records remain the authority, and readers may
+  use a newer definition instead.
+
 ---
 
 ## 8. Example decode
@@ -630,3 +680,6 @@ while not eof:
   no longer duplicated in this document. Added number assignment rules and a
   private-use range (§9.4). Corrected resync: chunks are not aligned (§10.1).
   Documented early files with a doubled length (§5.1). **Non-breaking.**
+- 2026-12-28 — Added `ImuInfo` (11), `ImuSamples` (12), `VehicleEvent` (13) and
+  `DecodingDefinition` (14), with §7.9 to §7.11. **Non-breaking**: earlier readers
+  skip them (§9.1).

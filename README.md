@@ -1,7 +1,7 @@
 # canopener-logging-format
 
-An open file format (`.clg`) for recording CAN bus traffic together with GPS and
-timing data, designed for small devices that can lose power at any moment.
+An open file format (`.clg`) for recording CAN bus traffic together with GPS,
+motion and timing data, designed for small devices that can lose power at any moment.
 
 Records are Protocol Buffers messages, grouped into checksummed chunks. After a
 power cut, everything up to the last complete chunk remains readable.

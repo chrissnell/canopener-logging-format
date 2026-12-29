@@ -96,6 +96,65 @@ fn all_records() -> Vec<u8> {
     file(&[(first, 0), (last, FLAG_LAST_CHUNK | FLAG_CONTAINS_SESSION_END)])
 }
 
+const DBC: &[u8] = b"VERSION \"\"\nBU_:\nBO_ 256 TEST: 8 Vector__XXX\n SG_ COUNT : 0|8@1+ (1,0) [0|255] \"\" Vector__XXX\n";
+const DBC_SHA256: &str = "6837dd2f597ff68b28053a8f5899b4491c9320afb6c97b99227927a765fcfde0";
+
+fn vehicle_records() -> Vec<P> {
+    let sha256: Vec<u8> = (0..32)
+        .map(|i| u8::from_str_radix(&DBC_SHA256[2 * i..2 * i + 2], 16).unwrap())
+        .collect();
+    let parts: Vec<&[u8]> = DBC.chunks(64).collect();
+    let mut out: Vec<P> = parts
+        .iter()
+        .enumerate()
+        .map(|(i, data)| {
+            P::decoding_definition(DecodingDefinition {
+                format: "dbc".into(),
+                name: "synthetic".into(),
+                version: "1".into(),
+                channel: 0,
+                sha256: sha256.clone(),
+                part_index: i as u32,
+                part_count: parts.len() as u32,
+                data: data.to_vec(),
+            })
+        })
+        .collect();
+    let crash = |mono_us, phase| {
+        P::vehicle_event(VehicleEvent {
+            mono_us,
+            event_id: 1,
+            type_pb: VehicleEventType::VEHICLE_EVENT_CRASH,
+            phase,
+            unit: "g".into(),
+            value: 12.5,
+            limit: 8.0,
+            signal: "impact".into(),
+            ..Default::default()
+        })
+    };
+    out.extend([
+        P::imu_info(ImuInfo {
+            mono_us: 1_000,
+            model: "synthetic".into(),
+            mount_w: 1.0,
+            ..Default::default()
+        }),
+        P::imu_samples(ImuSamples {
+            mono_us: 2_000,
+            sample_period_ns: 1_000_000,
+            accel_g_per_lsb: 0.0009765625,
+            gyro_dps_per_lsb: 0.0625,
+            accel: vec![0, 0, 1024, -32768, 32767, 1024],
+            gyro: vec![0, 0, 0, -16, 16, 0],
+            ..Default::default()
+        }),
+        crash(3_000, EventPhase::EVENT_PHASE_STARTED),
+        crash(9_000, EventPhase::EVENT_PHASE_CONFIRMED),
+    ]);
+    out
+}
+
 fn three_chunks() -> Vec<u8> {
     file(&[(chunk(vec![can(1)]), 0), (chunk(vec![can(2)]), 0), (chunk(vec![can(3)]), 0)])
 }
@@ -128,6 +187,7 @@ fn vectors() -> Vec<(&'static str, Vec<u8>)> {
         ("corrupt-header", bad_header),
         ("truncated-tail", truncated),
         ("unknown-record", file(&[(c, 0)])),
+        ("vehicle-records", file(&[(chunk(vehicle_records()), 0)])),
     ]
 }
 
@@ -143,6 +203,10 @@ fn name(p: &P) -> &'static str {
         P::diagnostic(_) => "diagnostic",
         P::session_end(_) => "session_end",
         P::session_description(_) => "session_description",
+        P::imu_info(_) => "imu_info",
+        P::imu_samples(_) => "imu_samples",
+        P::vehicle_event(_) => "vehicle_event",
+        P::decoding_definition(_) => "decoding_definition",
         P::None => "unknown",
     }
 }
@@ -188,4 +252,38 @@ fn published_files_match() {
         assert_eq!(published, bytes, "{n}: writer output changed");
         assert_eq!(summarize(&published), expected[n], "{n}");
     }
+}
+
+#[test]
+fn vehicle_records_keep_every_value() {
+    let bytes = std::fs::read(dir().join("vehicle-records.clg")).unwrap();
+    let mut decoded = Vec::new();
+    for item in Reader::new(&bytes[..]) {
+        if let Item::Chunk(_, rs) = item.unwrap() {
+            decoded.extend(rs.into_iter().map(|r| r.payload));
+        }
+    }
+    assert_eq!(decoded, vehicle_records());
+
+    let dbc: Vec<u8> = decoded
+        .iter()
+        .filter_map(|p| match p {
+            P::decoding_definition(d) => Some(d.data.clone()),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert_eq!(dbc, DBC);
+}
+
+#[test]
+fn imu_samples_are_packed() {
+    let n = 100;
+    let body = canlogger_writer::encode_bare(&ImuSamples {
+        accel: vec![1; 3 * n],
+        ..Default::default()
+    })
+    .unwrap();
+    // One byte per small value plus one tag and length, not a tag per value.
+    assert_eq!(body.len(), 3 * n + 3);
 }
