@@ -447,6 +447,10 @@ start of every file, and again if the mounting changes.
 - To get vehicle axes, rotate by the latest `ImuInfo` for that `sensor`. Vehicle axes
   are X forward, Y left, Z up. If all four quaternion fields are 0 the mounting is
   unknown and readers must not assume one.
+- `mount_source` says whether the rotation is only the expected mounting for this
+  vehicle (`DEFAULT`) or was confirmed by moving it (`CALIBRATED`). Because samples
+  are in sensor axes, a rotation found later can be applied to older recordings if
+  the sensor has not been moved.
 - Batches need not be continuous: a recorder may save motion only around events.
   `dropped_before` counts samples lost by accident, not samples left out on purpose.
 

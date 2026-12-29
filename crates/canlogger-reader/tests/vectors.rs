@@ -138,6 +138,7 @@ fn vehicle_records() -> Vec<P> {
             mono_us: 1_000,
             model: "synthetic".into(),
             mount_w: 1.0,
+            mount_source: MountSource::MOUNT_SOURCE_CALIBRATED,
             ..Default::default()
         }),
         P::imu_samples(ImuSamples {

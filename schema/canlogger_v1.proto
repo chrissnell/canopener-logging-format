@@ -234,6 +234,13 @@ message ImuInfo {
     float   mount_x = 5;
     float   mount_y = 6;
     float   mount_z = 7;
+    MountSource mount_source = 8;   // how far to trust the rotation
+}
+
+enum MountSource {
+    MOUNT_SOURCE_UNKNOWN    = 0;
+    MOUNT_SOURCE_DEFAULT    = 1;   // assumed standard mounting, not checked
+    MOUNT_SOURCE_CALIBRATED = 2;   // confirmed on this vehicle
 }
 
 // Consecutive, evenly spaced samples in sensor axes. Spec section 7.9.
