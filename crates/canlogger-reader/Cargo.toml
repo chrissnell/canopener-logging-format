@@ -1,0 +1,17 @@
+[package]
+name = "canlogger-reader"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/chrissnell/canopener-logging-format"
+
+[dependencies]
+canlogger-codec = { path = "../canlogger-codec" }
+quick-protobuf = "0.8"
+crc32fast = "1"
+thiserror = "1"
+
+[dev-dependencies]
+hex-literal = "0.4"
+serde_json = "1"
+canlogger-writer = { path = "../canlogger-writer" }

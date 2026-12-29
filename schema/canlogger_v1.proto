@@ -1,0 +1,219 @@
+// CanLogger log format, schema version 1.
+// Normative. Field numbers are assigned only in this repository.
+// Specification: docs/log-format-v1.md. Rules for changes: section 9.
+
+syntax = "proto3";
+package canlogger.v1;
+
+// Top-level wrapper. Exactly one `payload` is set per record.
+message Record {
+    oneof payload {
+        SessionStart         session_start       = 1;
+        CanFrame             can                 = 2;
+        GpsNavigation        gps_nav             = 3;
+        RawUbxMessage        raw_ubx             = 4;
+        TimePulse            pulse               = 5;
+        SyncPair             sync_pair           = 6;
+        CanStatsSnapshot     can_stats           = 7;
+        DiagnosticEvent      diagnostic          = 8;
+        SessionEnd           session_end         = 9;
+        SessionDescription   session_description = 10;
+    }
+    // Future standard record types:
+    reserved 11 to 31;
+    // Private use, never assigned by this standard (spec section 9.4):
+    reserved 1000 to 1999;
+}
+
+message SessionStart {
+    uint32   schema_version      = 1;   // = 1
+    uint32   container_version   = 2;   // = 1
+    bytes    session_id          = 3;   // 16-byte random nonce; stable across rotated files
+    uint64   boot_count          = 4;   // monotonic across reboots if NVS available, else 0
+
+    string   firmware_version    = 5;   // e.g. "0.5.0-abcdef1"
+    string   hardware_platform   = 6;   // e.g. "LILYGO T-CAN485 (ESP32)"
+    string   idf_version         = 7;   // e.g. "v5.3.1"
+
+    uint32   can_bitrate_bps     = 8;
+    uint32   can_mode            = 9;   // 0 = listen-only
+    string   can_filter          = 10;  // human-readable, e.g. "accept-all"
+
+    uint32   gps_baud            = 11;
+    uint32   gps_nav_rate_hz     = 12;
+    string   gps_receiver_model  = 13;  // e.g. "u-blox MAX-7Q"
+    // from UBX MON-VER if queried; empty string = not available.
+    // (Plain scalar, not optional: pb-rs with dont_use_cow collapses
+    // proto3 `optional` to the field default, which would be
+    // indistinguishable from an explicitly-written empty string anyway.)
+    string   gps_firmware_version = 14;
+    uint32   pps_period_us       = 15;
+    uint32   pps_pulse_len_us    = 16;
+
+    string   timestamp_source    = 17;  // free-form description of the clock
+    string   timestamp_semantics = 18;  // free-form description of sampling semantics
+
+    repeated string enabled_features = 19;  // e.g. ["raw_ubx","sync_pairs"]
+
+    // Per-device monotonic session counter. Written both here and into the
+    // session directory name (`NNNNNN_<hex>/`), so sessions can be ordered
+    // without a trustworthy wall clock. 0 = not populated (pre-v0.6 files
+    // or allocator failure).
+    uint32  session_seq       = 20;
+}
+
+message SessionEnd {
+    fixed64 mono_us = 1;
+    string  reason  = 2;   // "graceful" | "shutdown_requested" | ...
+}
+
+message SessionDescription {
+    fixed64 mono_us = 1;   // esp_timer_get_time() at BLE write receipt,
+                           // or at file-rotation re-emit time.
+    string  text    = 2;   // 1..=256 bytes, valid UTF-8. BLE layer
+                           // rejects anything else.
+}
+
+message CanFrame {
+    fixed64 mono_us      = 1;   // see docs/log-format-v1.md §7.1
+    uint32  id           = 2;   // 11-bit if extended=false, else 29-bit
+    bool    extended     = 3;
+    bool    rtr          = 4;
+    uint32  dlc          = 5;   // 0..=8 for classical CAN; schema permits 0..=15
+    bytes   data         = 6;   // length == dlc for data frames; length == 0 if rtr
+    uint32  channel      = 7;   // 0 under current firmware
+    uint64  rx_sequence  = 8;   // monotonic per-session, with gaps on drop
+    uint32  flags        = 9;   // bitfield; see docs/log-format-v1.md §7.2
+}
+
+message GpsNavigation {
+    fixed64 recv_mono_us         = 1;
+
+    uint32  itow_ms              = 2;   // GPS time of week, milliseconds
+    // GPS week; 0 = not populated. (Not optional: see note on
+    // gps_firmware_version in SessionStart.)
+    uint32  gps_week             = 3;
+
+    uint32  valid_flags          = 4;   // raw NAV-PVT "valid" byte
+    uint32  flags                = 5;   // raw NAV-PVT "flags" byte
+    uint32  flags2               = 6;   // raw NAV-PVT "flags2" byte; 0 under v14
+
+    uint32  utc_year             = 7;
+    uint32  utc_month            = 8;
+    uint32  utc_day              = 9;
+    uint32  utc_hour             = 10;
+    uint32  utc_min              = 11;
+    uint32  utc_sec              = 12;
+    sint32  utc_nano             = 13;
+
+    uint32  fix_type             = 14;  // raw u-blox value (0..5)
+    uint32  num_sv               = 15;
+
+    sint32  lon_deg_e7           = 16;  // 1e-7 deg
+    sint32  lat_deg_e7           = 17;  // 1e-7 deg
+    sint32  height_ellipsoid_mm  = 18;  // mm
+    sint32  height_msl_mm        = 19;  // mm
+    uint32  h_acc_mm             = 20;  // mm
+    uint32  v_acc_mm             = 21;  // mm
+
+    sint32  vel_north_mm_s       = 22;  // mm/s
+    sint32  vel_east_mm_s        = 23;  // mm/s
+    sint32  vel_down_mm_s        = 24;  // mm/s
+    sint32  ground_speed_mm_s    = 25;  // mm/s
+    sint32  heading_deg_e5       = 26;  // 1e-5 deg
+    uint32  s_acc_mm_s           = 27;
+    uint32  head_acc_deg_e5      = 28;
+    uint32  p_dop_e2             = 29;  // 1e-2
+}
+
+message RawUbxMessage {
+    fixed64 recv_mono_us = 1;   // ESP32 ts at first byte of this frame
+    bytes   frame        = 2;   // complete UBX frame: B5 62 cls id len_lo len_hi payload cka ckb
+}
+
+message TimePulse {
+    fixed64 esp_mono_us = 1;
+    uint32  sequence    = 2;
+}
+
+message SyncPair {
+    uint32  pps_sequence     = 1;
+    fixed64 pps_esp_mono_us  = 2;
+    uint32  gps_tow_ms       = 3;
+    // Rolling drift estimate in ppm; 0.0 = no estimate available yet.
+    // (Not optional: 0 ppm would be meaningful but is also the default;
+    // readers that need to distinguish "0 drift" from "no estimate"
+    // should correlate with timesync state from DiagnosticEvent.)
+    float   drift_ppm        = 4;
+}
+
+message CanStatsSnapshot {
+    fixed64 mono_us              = 1;
+    uint64  rx_frames_delivered  = 2;
+    uint64  rx_std               = 3;
+    uint64  rx_ext               = 4;
+    uint64  rx_queue_overruns    = 5;
+    uint32  hw_rx_missed         = 6;
+    uint32  bus_errors           = 7;
+    uint32  arb_lost_count       = 8;
+    uint32  error_passive_events = 9;
+    uint32  bus_off_events       = 10;
+    uint32  tec                  = 11;
+    uint32  rec                  = 12;
+    bool    kill_engaged         = 13;
+}
+
+message DiagnosticEvent {
+    fixed64 mono_us = 1;
+    DiagnosticType type = 2;
+    // Diagnostic-dependent value; semantics per enum doc comments below.
+    // 0 = not applicable or not populated.
+    uint64 value = 3;
+    // Optional human-readable detail; empty = none.
+    string message = 4;
+}
+
+enum DiagnosticType {
+    DIAG_UNKNOWN                   = 0;
+
+    DIAG_RECORDING_STARTED         = 1;
+    DIAG_RECORDING_STOPPED         = 2;
+    DIAG_FILE_ROTATED              = 3;   // value = new file index
+
+    DIAG_CAN_KILL_ENGAGED          = 10;
+    DIAG_BUS_OFF_DETECTED          = 11;
+    DIAG_ARB_LOST_DETECTED         = 12;  // value = arb_lost_count at trip time
+
+    DIAG_RX_APP_QUEUE_OVERRUN      = 20;  // value = cumulative RX_QUEUE_OVERRUNS
+    DIAG_RX_HW_OVERRUN             = 21;  // value = cumulative hw_rx_missed delta
+    DIAG_RX_BUS_ERROR_BURST        = 22;  // value = bus_error count delta over window
+
+    DIAG_GPS_NO_DATA               = 30;
+    DIAG_GPS_FIX_ACQUIRED          = 31;
+    DIAG_GPS_FIX_LOST              = 32;
+    DIAG_GPS_SYNC_ACQUIRED         = 33;
+    DIAG_GPS_SYNC_LOST             = 34;
+    DIAG_GPS_PPS_GAP               = 35;  // value = count of pulses in the gap
+    DIAG_GPS_UBX_PARSE_ERROR       = 36;
+
+    DIAG_SD_INIT_FAILED            = 40;
+    DIAG_SD_WRITE_FAILED           = 41;
+    DIAG_SD_SYNC_FAILED            = 42;
+    DIAG_SD_RECOVERED              = 43;
+    DIAG_SD_CARD_REMOVED           = 44;
+
+    DIAG_HEAP_LOW                  = 50;  // value = free bytes
+    DIAG_BUFFER_HIGH_WATER         = 51;  // value = (type << 32) | occupancy
+    DIAG_TASK_RESTARTED            = 52;
+
+    // --- user-generated events (60–69 reserved for this range by
+    // convention; pb-rs 0.10 does not parse `reserved` inside enum bodies,
+    // so this comment is the documented reservation) ---
+    DIAG_USER_ANNOTATION           = 60;  // message = user-composed UTF-8,
+                                          //           1..=128 bytes;
+                                          // value   = unused.
+    DIAG_USER_SESSION_RESTART      = 61;  // message = new session id, 32
+                                          //           lowercase hex chars,
+                                          //           no separators, no NUL;
+                                          // value   = unused.
+}

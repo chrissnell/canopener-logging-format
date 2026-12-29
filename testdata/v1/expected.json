@@ -1,0 +1,36 @@
+{
+  "all-records": {
+    "chunk_sequences": [0, 1],
+    "corrupt_chunks": 0,
+    "incomplete_tail": false,
+    "records": {
+      "session_start": 1, "can": 1, "gps_nav": 1, "raw_ubx": 1, "pulse": 1,
+      "sync_pair": 1, "can_stats": 1, "diagnostic": 1,
+      "session_description": 1, "session_end": 1
+    }
+  },
+  "corrupt-payload": {
+    "chunk_sequences": [0, 2],
+    "corrupt_chunks": 1,
+    "incomplete_tail": false,
+    "records": { "can": 2 }
+  },
+  "corrupt-header": {
+    "chunk_sequences": [0, 2],
+    "corrupt_chunks": 1,
+    "incomplete_tail": false,
+    "records": { "can": 2 }
+  },
+  "truncated-tail": {
+    "chunk_sequences": [0, 1],
+    "corrupt_chunks": 0,
+    "incomplete_tail": true,
+    "records": { "can": 2 }
+  },
+  "unknown-record": {
+    "chunk_sequences": [0],
+    "corrupt_chunks": 0,
+    "incomplete_tail": false,
+    "records": { "can": 2, "unknown": 1 }
+  }
+}

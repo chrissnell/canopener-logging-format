@@ -1,0 +1,12 @@
+[package]
+name = "canlogger-codec"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/chrissnell/canopener-logging-format"
+
+[dependencies]
+quick-protobuf = { version = "0.8", default-features = false, features = ["std"] }
+
+[build-dependencies]
+pb-rs = "0.10"
